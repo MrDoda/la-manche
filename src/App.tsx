@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from 'react'
+import React, { useState, useCallback, useMemo, useEffect } from 'react'
 import { MapContainer, TileLayer, Polyline, Marker, useMapEvents } from 'react-leaflet'
 import type { LatLng } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -75,6 +75,62 @@ function App() {
     'swimmer-1': createSwimmerIcon('#f4a2bd', 'A'),
     'swimmer-2': createSwimmerIcon('#93c5fd', 'D'),
   }), [])
+
+  // Checkpoint logic
+  // Checkpoint logic
+  const [lastSeenDistance, setLastSeenDistance] = useState<Record<string, number>>({})
+  const [activeCheckpoint, setActiveCheckpoint] = useState<{ title: string; message: string } | null>(null)
+  const [initialLoadDone, setInitialLoadDone] = useState(false)
+
+  // Initialize lastSeenDistance when distances are loaded
+  useEffect(() => {
+    if (!loading && !initialLoadDone) {
+      setLastSeenDistance(distances)
+      setInitialLoadDone(true)
+    }
+  }, [loading, initialLoadDone, distances])
+
+  // Watch for threshold crossings
+  useEffect(() => {
+    if (loading || !initialLoadDone) return
+
+    import('./checkpoints').then(({ CHECKPOINTS }) => {
+      let updated = false
+      const nextLastSeen = { ...lastSeenDistance }
+
+      Object.entries(distances).forEach(([id, currentMeters]) => {
+        const prevMeters = lastSeenDistance[id] ?? currentMeters // Default to current if missing
+        
+        // Find if we crossed any checkpoint
+        // STRICTLY check: prev < threshold <= current
+        const crossed = CHECKPOINTS.find(cp => 
+          prevMeters < cp.distance && currentMeters >= cp.distance
+        )
+
+        if (crossed) {
+          setActiveCheckpoint({
+            title: crossed.title,
+            message: crossed.message
+          })
+        }
+
+        if (currentMeters !== prevMeters) {
+            nextLastSeen[id] = currentMeters
+            updated = true
+        }
+      })
+      
+      // Update tracker only if changed
+      if (updated) {
+        setLastSeenDistance(nextLastSeen)
+      }
+    })
+  }, [distances, loading, initialLoadDone, lastSeenDistance])
+
+  // Import overlay lazily
+  const CheckpointOverlay = useMemo(() => {
+    return React.lazy(() => import('./components/CheckpointOverlay'))
+  }, [])
 
   return (
     <div className="app">
@@ -168,6 +224,17 @@ function App() {
 
       {/* PWA install button */}
       <InstallPrompt />
+
+      {/* Checkpoint Overlay */}
+      {activeCheckpoint && (
+        <React.Suspense fallback={null}>
+          <CheckpointOverlay 
+            title={activeCheckpoint.title}
+            message={activeCheckpoint.message}
+            onClose={() => setActiveCheckpoint(null)}
+          />
+        </React.Suspense>
+      )}
     </div>
   )
 }
