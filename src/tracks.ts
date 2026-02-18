@@ -34,7 +34,7 @@ const route1Waypoints: LatLngTuple[] = [
 // Route 2 — Alternative crossing: St Margaret's Bay → Wissant / Sangatte area
 // Distance: ~35 km
 const route2Waypoints: LatLngTuple[] = [
-  [51.1520, 1.3620],   // St Margaret's Bay
+  [51.1480, 1.3680],   // St Margaret's Bay (Adjusted seaward)
   [51.1280, 1.3900],
   [51.1010, 1.4200],
   [51.0700, 1.4530],
@@ -43,7 +43,7 @@ const route2Waypoints: LatLngTuple[] = [
   [50.9740, 1.5480],
   [50.9420, 1.5780],
   [50.9130, 1.6100],
-  [50.8870, 1.6400],   // Sangatte area
+  [50.8800, 1.6450],   // Sangatte area (Extended landward)
 ]
 
 export const tracks: Track[] = [
